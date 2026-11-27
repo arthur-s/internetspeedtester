@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 from collections.abc import Callable
 from dataclasses import dataclass
+import http.client
 import sys
 import time
 import urllib.error
@@ -185,6 +186,12 @@ def run_speed_test(
                     f"Запрос [{index}/{request_count}] не удалось выполнить: {exc.reason}"
                 )
             raise SpeedTestRequestError(index, request_count, message) from exc
+        except http.client.HTTPException as exc:
+            raise SpeedTestRequestError(
+                index,
+                request_count,
+                f"Ошибка HTTP-протокола на запросе [{index}/{request_count}]: {exc}",
+            ) from exc
         except OSError as exc:
             raise SpeedTestRequestError(
                 index,

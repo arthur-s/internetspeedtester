@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import contextlib
+import http.client
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import io
 from pathlib import Path
@@ -10,6 +11,7 @@ import sys
 import threading
 import time
 import unittest
+from unittest import mock
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 if str(ROOT_DIR) not in sys.path:
@@ -248,6 +250,23 @@ class TestIntegrationWithLocalServer(unittest.TestCase):
 
         self.assertEqual(exit_code, 1)
         self.assertIn("Некорректный URL", stderr.getvalue())
+
+    def test_cli_main_incomplete_read_error(self) -> None:
+        stdout = io.StringIO()
+        stderr = io.StringIO()
+        with (
+            mock.patch.object(
+                speedtest,
+                "measure_request",
+                side_effect=http.client.IncompleteRead(b"partial", expected=100),
+            ),
+            contextlib.redirect_stdout(stdout),
+            contextlib.redirect_stderr(stderr),
+        ):
+            exit_code = speedtest.main(["https://example.com/file.bin", "-n", "1"])
+
+        self.assertEqual(exit_code, 1)
+        self.assertIn("Ошибка HTTP-протокола", stderr.getvalue())
 
 
 if __name__ == "__main__":
